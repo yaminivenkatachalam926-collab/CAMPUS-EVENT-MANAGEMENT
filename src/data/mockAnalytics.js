@@ -1,0 +1,37 @@
+export const mockAnalyticsData = {
+  registrationTrend: [
+    { month: 'Mar', registrations: 45, attendance: 38 },
+    { month: 'Apr', registrations: 78, attendance: 65 },
+    { month: 'May', registrations: 120, attendance: 100 },
+    { month: 'Jun', registrations: 95, attendance: 82 },
+    { month: 'Jul', registrations: 180, attendance: 155 },
+    { month: 'Aug', registrations: 210, attendance: 180 },
+    { month: 'Sep', registrations: 248, attendance: 210 },
+  ],
+  attendanceComparison: [
+    { event: 'AI Summit', registered: 72, attended: 65 },
+    { event: 'Cultural Fest', registered: 210, attended: 195 },
+    { event: 'Cricket', registered: 180, attended: 160 },
+    { event: 'CodeSprint', registered: 95, attended: 88 },
+    { event: 'Workshop', registered: 85, attended: 79 },
+    { event: 'Tech Seminar', registered: 120, attended: 105 },
+  ],
+  categoryDistribution: [
+    { name: 'Technical', value: 35, color: '#3B82F6' },
+    { name: 'Cultural', value: 20, color: '#EC4899' },
+    { name: 'Sports', value: 15, color: '#F97316' },
+    { name: 'Workshop', value: 12, color: '#EAB308' },
+    { name: 'Seminar', value: 10, color: '#14B8A6' },
+    { name: 'Competition', value: 5, color: '#EF4444' },
+    { name: 'Club', value: 3, color: '#8B5CF6' },
+  ],
+  stats: {
+    totalEvents: 12,
+    totalRegistrations: 1248,
+    totalAttendance: 986,
+    upcomingEvents: 6,
+    avgAttendance: 82,
+    mostPopularEvent: 'Cultural Fest 2026',
+    mostPopularCategory: 'Technical',
+  },
+};
