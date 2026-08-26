@@ -10,14 +10,8 @@ import {
   ShieldCheck,
   ArrowRight,
   Sparkles,
-  Zap,
 } from 'lucide-react';
 import { loginUser } from '../utils/auth';
-
-const DEMO = {
-  student:   { email: 'student@demo.com',   password: 'demo123' },
-  organizer: { email: 'organizer@demo.com', password: 'demo123' },
-};
 
 export default function Login({ addToast }) {
   const navigate = useNavigate();
@@ -53,14 +47,6 @@ export default function Login({ addToast }) {
     ev.preventDefault();
     if (!validate()) return;
     await doLogin(email, password, role);
-  }
-
-  async function handleDemoLogin() {
-    const demo = DEMO[role];
-    setEmail(demo.email);
-    setPassword(demo.password);
-    setErrors({});
-    await doLogin(demo.email, demo.password, role);
   }
 
   return (
@@ -156,26 +142,6 @@ export default function Login({ addToast }) {
               <p className={`text-xs leading-snug ${role === 'organizer' ? 'text-purple-100' : 'text-gray-400'}`}>
                 Run events end-to-end
               </p>
-            </button>
-          </div>
-
-          {/* Quick Demo Login Banner */}
-          <div className="mb-6 p-3.5 rounded-2xl border border-white/10 bg-[#111633]/80 flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-purple-400 flex items-center gap-1">
-                <Zap className="w-3.5 h-3.5 text-yellow-400" /> Quick Demo Credential
-              </p>
-              <p className="text-xs text-gray-300 font-mono truncate mt-0.5">
-                {DEMO[role].email}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleDemoLogin}
-              disabled={loading}
-              className="shrink-0 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-600 hover:to-amber-600 text-black text-xs font-bold transition-all shadow-md active:scale-95 disabled:opacity-50"
-            >
-              {loading ? 'Logging in...' : `Demo ${role === 'student' ? 'Student' : 'Organizer'} Login`}
             </button>
           </div>
 
