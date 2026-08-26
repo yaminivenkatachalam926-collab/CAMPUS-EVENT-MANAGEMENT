@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Calendar, Eye, EyeOff, GraduationCap, LayoutDashboard, UserPlus } from 'lucide-react';
+import { Calendar, Eye, EyeOff, GraduationCap, UserPlus, ShieldAlert, ArrowLeft } from 'lucide-react';
 import { registerUser } from '../utils/auth';
 
 const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'PG 1st Year', 'PG 2nd Year'];
@@ -13,7 +13,11 @@ const DEPTS = [
 export default function Register({ addToast }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [role, setRole] = useState(searchParams.get('role') === 'organizer' ? 'organizer' : 'student');
+  const requestedRole = searchParams.get('role');
+  const isOrganizerAttempt = requestedRole === 'organizer';
+
+  // Account creation is strictly for students
+  const role = 'student';
 
   const [form, setForm] = useState({
     name: '', email: '', password: '', confirm: '',
@@ -37,7 +41,7 @@ export default function Register({ addToast }) {
     if (!form.password) e.password = 'Password is required';
     else if (form.password.length < 6) e.password = 'Password must be at least 6 characters';
     if (form.confirm !== form.password) e.confirm = 'Passwords do not match';
-    if (role === 'student' && !form.studentId.trim()) e.studentId = 'Student ID is required';
+    if (!form.studentId.trim()) e.studentId = 'Student ID is required';
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -48,11 +52,11 @@ export default function Register({ addToast }) {
     setLoading(true);
     await new Promise((r) => setTimeout(r, 400));
 
-    const result = registerUser({
+    const result = await registerUser({
       name: form.name,
       email: form.email,
       password: form.password,
-      role,
+      role: 'student',
       studentId: form.studentId,
       department: form.department,
       year: form.year,
@@ -65,10 +69,8 @@ export default function Register({ addToast }) {
     }
 
     setLoading(false);
-
-    // registerUser API already set token + cached user
     addToast({ type: 'success', title: 'Account Created! 🎉', message: `Welcome to CampusHub, ${result.user.name}!` });
-    navigate(role === 'organizer' ? '/organizer' : '/events', { replace: true });
+    navigate('/events', { replace: true });
   }
 
   return (
@@ -91,31 +93,35 @@ export default function Register({ addToast }) {
               <p className="text-gray-400 text-xs">Campus Event Portal</p>
             </div>
           </Link>
-          <h1 className="text-2xl font-bold text-white mt-6">Create your account</h1>
-          <p className="text-gray-400 text-sm mt-1">Join thousands of students & organizers</p>
+          <h1 className="text-2xl font-bold text-white mt-6">Create Student Account</h1>
+          <p className="text-gray-400 text-sm mt-1">Join thousands of students discovering campus events</p>
         </div>
+
+        {/* Organizer restriction warning banner if arrived via organizer link */}
+        {isOrganizerAttempt && (
+          <div className="mb-5 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs space-y-2">
+            <div className="flex items-center gap-2 font-bold text-amber-400 text-sm">
+              <ShieldAlert className="w-4 h-4 shrink-0" />
+              <span>Organizer Accounts Restricted</span>
+            </div>
+            <p>
+              Organizer accounts are issued directly by college administration. Account creation here is for Students only.
+            </p>
+            <div className="pt-1">
+              <Link to="/login?role=organizer" className="inline-flex items-center gap-1.5 font-bold text-white underline hover:text-amber-200">
+                <ArrowLeft className="w-3.5 h-3.5" /> Back to Organizer Login
+              </Link>
+            </div>
+          </div>
+        )}
 
         {/* Card */}
         <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl">
-          {/* Role Tabs */}
-          <div className="flex bg-white/5 rounded-2xl p-1 mb-6 gap-1">
-            {[
-              { id: 'student', label: 'Student', icon: GraduationCap },
-              { id: 'organizer', label: 'Organizer', icon: LayoutDashboard },
-            ].map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                onClick={() => { setRole(id); setErrors({}); }}
-                className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                  role === id
-                    ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg'
-                    : 'text-gray-400 hover:text-white'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                {label}
-              </button>
-            ))}
+          
+          {/* Role Indicator Pill */}
+          <div className="flex items-center justify-center gap-2 bg-purple-600/20 border border-purple-500/30 text-purple-300 rounded-2xl py-2 px-4 text-xs font-bold mb-6">
+            <GraduationCap className="w-4 h-4" />
+            <span>Student Registration</span>
           </div>
 
           {/* Form error */}
@@ -147,33 +153,29 @@ export default function Register({ addToast }) {
               />
             </AuthField>
 
-            {/* Student ID (student only) */}
-            {role === 'student' && (
-              <AuthField label="Student ID" error={errors.studentId}>
-                <input
-                  className={authInputCls(errors.studentId)}
-                  value={form.studentId}
-                  onChange={(e) => set('studentId', e.target.value)}
-                  placeholder="e.g. CH2026ST1027"
-                />
-              </AuthField>
-            )}
+            {/* Student ID */}
+            <AuthField label="Student ID" error={errors.studentId}>
+              <input
+                className={authInputCls(errors.studentId)}
+                value={form.studentId}
+                onChange={(e) => set('studentId', e.target.value)}
+                placeholder="e.g. CH2026ST1027"
+              />
+            </AuthField>
 
-            {/* Department + Year (student only) */}
-            {role === 'student' && (
-              <div className="grid grid-cols-2 gap-3">
-                <AuthField label="Department" error={errors.department}>
-                  <select className={authInputCls()} value={form.department} onChange={(e) => set('department', e.target.value)}>
-                    {DEPTS.map((d) => <option key={d}>{d}</option>)}
-                  </select>
-                </AuthField>
-                <AuthField label="Year">
-                  <select className={authInputCls()} value={form.year} onChange={(e) => set('year', e.target.value)}>
-                    {YEARS.map((y) => <option key={y}>{y}</option>)}
-                  </select>
-                </AuthField>
-              </div>
-            )}
+            {/* Department + Year */}
+            <div className="grid grid-cols-2 gap-3">
+              <AuthField label="Department" error={errors.department}>
+                <select className={authInputCls()} value={form.department} onChange={(e) => set('department', e.target.value)}>
+                  {DEPTS.map((d) => <option key={d} className="bg-gray-900 text-white">{d}</option>)}
+                </select>
+              </AuthField>
+              <AuthField label="Year">
+                <select className={authInputCls()} value={form.year} onChange={(e) => set('year', e.target.value)}>
+                  {YEARS.map((y) => <option key={y} className="bg-gray-900 text-white">{y}</option>)}
+                </select>
+              </AuthField>
+            </div>
 
             {/* Password */}
             <AuthField label="Password" error={errors.password}>
@@ -218,13 +220,13 @@ export default function Register({ addToast }) {
               ) : (
                 <UserPlus className="w-4 h-4" />
               )}
-              {loading ? 'Creating account...' : `Create ${role === 'student' ? 'Student' : 'Organizer'} Account`}
+              {loading ? 'Creating account...' : 'Create Student Account'}
             </button>
           </form>
 
           <p className="text-center text-sm text-gray-400 mt-6">
             Already have an account?{' '}
-            <Link to={`/login`} className="text-purple-400 hover:text-purple-300 font-semibold transition-colors">
+            <Link to="/login" className="text-purple-400 hover:text-purple-300 font-semibold transition-colors">
               Sign in
             </Link>
           </p>
