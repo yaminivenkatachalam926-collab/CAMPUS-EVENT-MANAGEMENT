@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import { X, Calendar, Clock, MapPin, Users, Download, CheckCircle, QrCode } from 'lucide-react';
 import QRCodeTicket from './QRCodeTicket';
-import { isCheckedIn } from '../utils/storage';
-import { getProfile } from '../utils/storage';
+import { isCheckedIn, getProfile } from '../utils/storage';
+import { getCurrentUser } from '../utils/auth';
 
 export default function TicketModal({ ticket, onClose }) {
   const checkedIn = isCheckedIn(ticket.registrationId);
   const profile = getProfile();
+  const currentUser = getCurrentUser();
+
+  // Prefer currently logged-in student's real name
+  const studentName = currentUser?.name || profile?.name || ticket?.studentName || 'Student Participant';
+  const studentId = currentUser?.studentId || profile?.studentId || ticket?.studentId || 'CH2026ST1027';
 
   function handlePrint() {
     window.print();
@@ -59,7 +64,7 @@ export default function TicketModal({ ticket, onClose }) {
             <DetailRow icon={Clock} label="Time" value={ticket.eventTime} />
             <DetailRow icon={MapPin} label="Venue" value={ticket.eventVenue} />
             <DetailRow icon={Users} label="Organizer" value={ticket.eventOrganizer} />
-            <DetailRow icon={Users} label="Student" value={ticket.studentName || profile.name} />
+            <DetailRow icon={Users} label="Student" value={studentName} />
           </div>
 
           {/* Divider with dashes */}
@@ -70,7 +75,7 @@ export default function TicketModal({ ticket, onClose }) {
             <QRCodeTicket
               registrationId={ticket.registrationId}
               eventId={ticket.eventId}
-              studentId={ticket.studentId || profile.studentId}
+              studentId={studentId}
               size={140}
             />
           </div>

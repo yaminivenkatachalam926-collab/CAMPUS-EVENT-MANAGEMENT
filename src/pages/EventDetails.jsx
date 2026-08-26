@@ -8,6 +8,7 @@ import { eventsData, CATEGORY_COLORS } from '../data/events';
 import { getCustomEvents, isRegistered, addRegistration, addTicket, incrementEventCount, getEventCount, getProfile } from '../utils/storage';
 import { createRegistration } from '../utils/registration';
 import { getRegistrationPercent, isFull, getSeatsRemaining, daysUntil } from '../utils/helpers';
+import { getCurrentUser } from '../utils/auth';
 
 const FALLBACK_GRADIENT = {
   Technical: 'from-blue-600 to-purple-700',
@@ -68,7 +69,14 @@ export default function EventDetails({ addToast }) {
       return;
     }
     const profile = getProfile();
-    const reg = createRegistration(event, profile);
+    const currentUser = getCurrentUser();
+    const studentData = {
+      ...profile,
+      name: currentUser?.name || profile.name,
+      email: currentUser?.email || profile.email,
+      studentId: currentUser?.studentId || profile.studentId,
+    };
+    const reg = createRegistration(event, studentData);
     addRegistration(reg);
     addTicket(reg);
     incrementEventCount(event.id);

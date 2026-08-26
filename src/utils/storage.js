@@ -91,15 +91,30 @@ export function markAllNotificationsRead(ids) {
   safeSet(KEYS.NOTIFICATIONS, state);
 }
 
-// Profile
+// Profile — dynamically reads current logged in user from localStorage
 export function getProfile() {
+  try {
+    const userStr = localStorage.getItem('campushub_current_user');
+    if (userStr) {
+      const u = JSON.parse(userStr);
+      return {
+        name: u.name || 'Student Participant',
+        role: u.role === 'organizer' ? 'Organizer' : 'Student',
+        studentId: u.studentId || 'CH2026ST1027',
+        department: u.department || 'Computer Science & Engineering',
+        year: u.year || '3rd Year',
+        email: u.email || '',
+      };
+    }
+  } catch {}
+
   return safeGet(KEYS.PROFILE, {
-    name: 'Krishna Kumar',
+    name: 'Student Participant',
     role: 'Student',
     studentId: 'CH2026ST1027',
     department: 'Computer Science & Engineering',
     year: '3rd Year',
-    email: 'krishna.kumar@campushub.edu',
+    email: '',
   });
 }
 
@@ -123,29 +138,32 @@ export function saveCustomEvent(event) {
   safeSet(KEYS.EVENTS, existing);
 }
 
-export function deleteCustomEvent(id) {
+export function deleteCustomEvent(eventId) {
   const existing = getCustomEvents();
-  safeSet(KEYS.EVENTS, existing.filter((e) => e.id !== id));
+  const filtered = existing.filter((e) => e.id !== eventId);
+  safeSet(KEYS.EVENTS, filtered);
 }
 
-// Attendance / Check-ins
+// Attendance (Organizer verified)
 export function getAttendance() {
-  return safeGet(KEYS.ATTENDANCE, []);
+  return safeGet(KEYS.ATTENDANCE, {});
 }
 
-export function markAttendance(registrationId) {
-  const existing = getAttendance();
-  if (!existing.includes(registrationId)) {
-    existing.push(registrationId);
-    safeSet(KEYS.ATTENDANCE, existing);
-  }
+export function markAttendance(regId) {
+  const state = getAttendance();
+  state[regId] = {
+    checkedIn: true,
+    time: new Date().toISOString(),
+  };
+  safeSet(KEYS.ATTENDANCE, state);
 }
 
-export function isCheckedIn(registrationId) {
-  return getAttendance().includes(registrationId);
+export function isCheckedIn(regId) {
+  const state = getAttendance();
+  return !!state[regId]?.checkedIn;
 }
 
-// Event registration counts (incremented on registration)
+// Event counts
 export function getEventCounts() {
   return safeGet(KEYS.EVENT_COUNTS, {});
 }
@@ -156,7 +174,7 @@ export function incrementEventCount(eventId) {
   safeSet(KEYS.EVENT_COUNTS, counts);
 }
 
-export function getEventCount(eventId, baseCount) {
+export function getEventCount(eventId, baseCount = 0) {
   const counts = getEventCounts();
   return baseCount + (counts[eventId] || 0);
 }
