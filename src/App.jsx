@@ -56,8 +56,8 @@ function AppRoutes({ toggleTheme, theme, addToast }) {
       <Route path="/" element={<Navigate to="/login" replace />} />
 
       {/* Public */}
-      <Route path="/login" element={<AuthGuard><Login addToast={addToast} /></AuthGuard>} />
-      <Route path="/register" element={<AuthGuard><Register addToast={addToast} /></AuthGuard>} />
+      <Route path="/login" element={<AuthGuard><Login addToast={addToast} onThemeToggle={toggleTheme} theme={theme} /></AuthGuard>} />
+      <Route path="/register" element={<AuthGuard><Register addToast={addToast} onThemeToggle={toggleTheme} theme={theme} /></AuthGuard>} />
 
       {/* Student — guard then layout then pages */}
       <Route element={<ProtectedRoute requiredRole="student" />}>
