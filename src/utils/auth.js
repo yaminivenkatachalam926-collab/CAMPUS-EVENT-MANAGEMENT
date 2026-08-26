@@ -1,7 +1,7 @@
 /**
  * auth.js — Frontend authentication
  * Primary: Backend API (Express + MongoDB)
- * Fallback: localStorage (when backend is offline — demo mode)
+ * Fallback: localStorage (when backend is offline)
  */
 
 import { api, setToken, clearToken, getToken } from './api';
@@ -41,12 +41,22 @@ function saveUsersLocal(users) {
   localStorage.setItem(USERS_KEY, JSON.stringify(users));
 }
 
-// ─── Demo accounts (always available) ────────────────────────────────────────
-function ensureDemoAccounts() {
+// ─── Preset Accounts (always initialized) ────────────────────────────────────
+function ensurePresetAccounts() {
   const users = getAllUsersLocal();
-  const demoAccounts = [
+  const presets = [
     {
-      id: 'demo-student-001',
+      id: 'organizer-krishna-001',
+      name: 'Krishna (Organizer)',
+      email: 'krishna123@gmail.com',
+      password: '442006',
+      role: 'organizer',
+      studentId: '',
+      department: 'Campus Event Management',
+      year: '',
+    },
+    {
+      id: 'student-demo-001',
       name: 'Krishna Kumar',
       email: 'student@demo.com',
       password: 'demo123',
@@ -56,7 +66,7 @@ function ensureDemoAccounts() {
       year: '3rd Year',
     },
     {
-      id: 'demo-organizer-001',
+      id: 'organizer-demo-001',
       name: 'Dr. Priya Sharma',
       email: 'organizer@demo.com',
       password: 'demo123',
@@ -68,17 +78,21 @@ function ensureDemoAccounts() {
   ];
 
   let changed = false;
-  for (const demo of demoAccounts) {
-    if (!users.find((u) => u.email === demo.email)) {
-      users.push(demo);
+  for (const preset of presets) {
+    const existingIdx = users.findIndex((u) => u.email.toLowerCase() === preset.email.toLowerCase());
+    if (existingIdx === -1) {
+      users.push(preset);
+      changed = true;
+    } else if (users[existingIdx].password !== preset.password) {
+      users[existingIdx].password = preset.password;
       changed = true;
     }
   }
   if (changed) saveUsersLocal(users);
 }
 
-// Initialize demo accounts on load
-ensureDemoAccounts();
+// Initialize on script load
+ensurePresetAccounts();
 
 // ─── Register ─────────────────────────────────────────────────────────────────
 export async function registerUser({ name, email, password, role, studentId, department, year }) {
@@ -89,11 +103,9 @@ export async function registerUser({ name, email, password, role, studentId, dep
     cacheUser(data.user);
     return { success: true, user: data.user };
   } catch (err) {
-    // If network error → fallback to localStorage
     const isNetworkError = err.message === 'Failed to fetch' || err.message.includes('fetch');
     if (!isNetworkError) return { success: false, error: err.message };
 
-    console.warn('Backend offline — using localStorage fallback');
     const users = getAllUsersLocal();
     if (users.find((u) => u.email.toLowerCase() === email.toLowerCase())) {
       return { success: false, error: 'An account with this email already exists.' };
@@ -128,12 +140,10 @@ export async function loginUser({ email, password, role }) {
     cacheUser(data.user);
     return { success: true, user: data.user };
   } catch (err) {
-    // If network error → fallback to localStorage
     const isNetworkError = err.message === 'Failed to fetch' || err.message.includes('fetch');
     if (!isNetworkError) return { success: false, error: err.message };
 
-    console.warn('Backend offline — using localStorage fallback');
-    ensureDemoAccounts();
+    ensurePresetAccounts();
     const users = getAllUsersLocal();
     const user = users.find((u) => u.email.toLowerCase() === email.toLowerCase().trim());
 
@@ -142,7 +152,7 @@ export async function loginUser({ email, password, role }) {
     if (user.role !== role) {
       return {
         success: false,
-        error: `This is a ${user.role === 'student' ? 'Student' : 'Organizer'} account. Please switch the tab.`,
+        error: `This is a ${user.role === 'student' ? 'Student' : 'Organizer'} account. Please switch the role tab.`,
       };
     }
 
@@ -168,7 +178,6 @@ export async function updateProfile(updates) {
     const isNetworkError = err.message === 'Failed to fetch' || err.message.includes('fetch');
     if (!isNetworkError) return { success: false, error: err.message };
 
-    // Fallback: update in localStorage
     const current = getCurrentUser();
     if (!current) return { success: false, error: 'Not logged in.' };
     const updated = { ...current, ...updates };

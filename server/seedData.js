@@ -1,12 +1,14 @@
 /**
  * seedData.js
- * Run once to populate initial events in MongoDB.
+ * Populates initial events and preset Organizer/Student users in MongoDB.
  * Usage: node seedData.js
  */
 
 require('dotenv').config();
 const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
 const Event = require('./models/Event');
+const User = require('./models/User');
 
 const events = [
   {
@@ -168,15 +170,33 @@ async function seed() {
     await mongoose.connect(process.env.MONGO_URI);
     console.log('✅ Connected to MongoDB');
 
-    // Delete existing seed events (keep organizer-created ones)
+    // Delete existing seed events
     await Event.deleteMany({ isSeed: true });
     console.log('🗑️  Cleared old seed events');
 
     await Event.insertMany(events);
     console.log(`🌱 Seeded ${events.length} events successfully!`);
 
+    // Create / Update Organizer user: Krishna123@gmail.com
+    const organizerEmail = 'krishna123@gmail.com';
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash('442006', salt);
+
+    await User.findOneAndUpdate(
+      { email: organizerEmail },
+      {
+        name: 'Krishna (Organizer)',
+        email: organizerEmail,
+        password: hashedPassword,
+        role: 'organizer',
+        department: 'Campus Event Management',
+      },
+      { upsert: true, new: true }
+    );
+    console.log('👤 Created/Updated Organizer user: Krishna123@gmail.com');
+
     mongoose.connection.close();
-    console.log('✅ Done! Start the server with: npm run dev');
+    console.log('✅ Done!');
   } catch (err) {
     console.error('❌ Seed failed:', err);
     process.exit(1);
